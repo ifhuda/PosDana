@@ -1383,7 +1383,7 @@
 
 
   /* ---------------- Pengaturan: reset, kategori kustom, import ---------------- */
-  let settings = { ...settings, resetMode: "off", resetDate: "", resetDay: 1, walletsOn: true };
+  let settings = { resetMode: "off", resetDate: "", resetDay: 1, walletsOn: true };
   let customCats = [];
   let pendingImport = [];
   const saveMeta = (k, v) => dbSetMeta(k, v).catch(() => {});
