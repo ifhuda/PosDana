@@ -128,6 +128,7 @@
       </div>
 
       <p id="resetBanner" class="hidden text-xs text-inksub bg-white border border-line rounded-xl px-3 py-2"></p>
+      <div id="walletCards" class="hidden grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
       <!-- Trend chart -->
       <div class="bg-surface border border-line rounded-2xl p-5">
         <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
@@ -156,6 +157,7 @@
           <select id="filterCategorySelect" class="px-3 py-2 rounded-xl border border-line bg-paper text-sm focus-ring focus:border-navy outline-none">
             <option value="all">Semua Kategori</option>
           </select>
+          <select id="filterAccountSelect" class="hidden px-3 py-2 rounded-xl border border-line bg-paper text-sm focus-ring focus:border-navy outline-none"></select>
           <select id="filterPeriodSelect" class="px-3 py-2 rounded-xl border border-line bg-paper text-sm focus-ring focus:border-navy outline-none">
             <option value="all">Semua Waktu</option>
             <option value="7d">7 Hari Terakhir</option>
@@ -205,6 +207,7 @@
               <select id="categorySelect" class="w-full px-3 py-2.5 rounded-xl border border-line bg-paper text-sm focus-ring focus:border-navy outline-none"></select>
             </div>
 
+            <div id="accountField" class="hidden"><label class="block text-xs font-medium text-inksub mb-1.5">Dompet / Rekening</label><select id="accountSelect" class="w-full px-3 py-2.5 rounded-xl border border-line bg-paper text-sm focus-ring focus:border-navy outline-none"></select></div>
             <div>
               <label class="block text-xs font-medium text-inksub mb-1.5">Tanggal</label>
               <input id="dateInput" type="date" required class="w-full px-3 py-2.5 rounded-xl border border-line bg-paper text-sm focus-ring focus:border-navy outline-none">
@@ -362,6 +365,24 @@
   
     <!-- ================= PENGATURAN VIEW ================= -->
     <section id="view-pengaturan" class="hidden space-y-6">
+      <div class="bg-surface border border-line rounded-2xl p-5 space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div><h2 class="font-display font-semibold text-navy">Dompet &amp; Rekening</h2>
+          <p class="text-xs text-inksub mt-1">Pisahkan dana Cash, e-wallet, dan rekening bank. Saat dinonaktifkan, semua fitur dompet disembunyikan (data tidak hilang).</p></div>
+          <label class="relative inline-flex items-center cursor-pointer shrink-0 mt-0.5"><input id="setWalletsOn" type="checkbox" class="sr-only peer">
+            <span class="w-11 h-6 bg-line rounded-full peer-checked:bg-income transition"></span>
+            <span class="absolute left-0.5 top-0.5 w-5 h-5 bg-white rounded-full shadow transition peer-checked:translate-x-5"></span></label>
+        </div>
+        <div id="walletBox" class="space-y-4 hidden">
+          <div class="flex flex-wrap items-end gap-2.5">
+            <select id="accKind" class="px-3 py-2 rounded-xl border border-line bg-paper text-sm focus-ring focus:border-navy outline-none"><option value="cash">Cash</option><option value="ewallet">E-Wallet</option><option value="bank">Rekening Bank</option></select>
+            <input id="accIcon" maxlength="4" placeholder="💵" class="px-3 py-2 rounded-xl border border-line bg-paper text-sm focus-ring focus:border-navy outline-none w-16 text-center">
+            <input id="accName" maxlength="24" placeholder="Nama (mis. GoPay, BCA)" class="px-3 py-2 rounded-xl border border-line bg-paper text-sm focus-ring focus:border-navy outline-none flex-1 min-w-[140px]">
+            <button id="addAccBtn" class="scale-tap text-sm font-medium border border-line rounded-xl px-3.5 py-2 hover:bg-paper focus-ring bg-navy text-white border-navy">Tambah</button>
+          </div>
+          <div id="accList" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
       <div class="bg-surface border border-line rounded-2xl p-5 space-y-4">
         <div><h2 class="font-display font-semibold text-navy">Reset Saldo ke 0</h2>
         <p class="text-xs text-inksub mt-1">Kartu Total Pemasukan, Pengeluaran &amp; Saldo dihitung mulai tanggal reset. Data lama tidak dihapus.</p></div>
@@ -706,6 +727,7 @@
       category: categorySelect.value,
       date: dateInput.value || todayISO(),
       note: noteInput.value.trim(),
+      ...(settings.walletsOn ? { account: el("accountSelect").value } : {}),
     };
 
     let savedItem, wasEdit = !!editingId;
@@ -740,6 +762,7 @@
     populateCategorySelect(tx.category);
     dateInput.value = tx.date;
     noteInput.value = tx.note || "";
+    if (tx.account) el("accountSelect").value = tx.account;
     document.querySelector('[data-tab="dashboard"]').click();
     txForm.scrollIntoView({ behavior: "smooth", block: "center" });
   }
@@ -773,7 +796,7 @@
         <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-paper border border-line flex items-center justify-center text-sm sm:text-base shrink-0">${cat.icon}</span>
         <div class="min-w-0 flex-1">
           <p class="text-sm font-medium text-ink truncate">${cat.label}${tx.note ? " · " + escapeHTML(tx.note) : ""}</p>
-          <p class="text-xs text-inksub font-mono">${fmtDateID(tx.date)}</p>
+          <p class="text-xs text-inksub font-mono">${fmtDateID(tx.date)}${accBadge(tx)}</p>
         </div>
         <p class="font-mono text-xs sm:text-sm font-semibold ${amtColor} shrink-0">${sign} ${fmtRupiah(tx.amount)}</p>
         <div class="flex items-center gap-1 shrink-0">
@@ -820,6 +843,7 @@
       if (filterType !== "all" && t.type !== filterType) return false;
       if (filterCategory !== "all" && t.category !== filterCategory) return false;
       if (!inPeriod(t.date)) return false;
+      if (settings.walletsOn && filterAccount !== "all" && (t.account || "") !== filterAccount) return false;
       if (searchQuery) {
         const cat = findCategory(t.type, t.category).label.toLowerCase();
         const note = (t.note || "").toLowerCase();
@@ -1087,7 +1111,7 @@
   }
 
   function renderAll() {
-    [renderSummary, renderList, renderTrendChart, renderDashboardCategoryBreakdown, renderReportsIfOpen, renderSettingsStatus].forEach((fn) => {
+    [renderSummary, renderList, renderTrendChart, renderDashboardCategoryBreakdown, renderReportsIfOpen, renderSettingsStatus, renderWallets].forEach((fn) => {
       try { fn(); } catch (e) { console.error(e); }
     });
   }
@@ -1145,6 +1169,7 @@
       Tanggal: t.date,
       Tipe: t.type === "income" ? "Pemasukan" : "Pengeluaran",
       Kategori: findCategory(t.type, t.category).label,
+      Akun: accName(t.account),
       Catatan: t.note || "",
       "Jumlah (Rp)": t.amount,
     }));
@@ -1358,7 +1383,7 @@
 
 
   /* ---------------- Pengaturan: reset, kategori kustom, import ---------------- */
-  let settings = { resetMode: "off", resetDate: "", resetDay: 1 };
+  let settings = { ...settings, resetMode: "off", resetDate: "", resetDay: 1, walletsOn: true };
   let customCats = [];
   let pendingImport = [];
   const saveMeta = (k, v) => dbSetMeta(k, v).catch(() => {});
@@ -1403,12 +1428,12 @@
   el("saveResetBtn").addEventListener("click", () => {
     const mode = el("setResetMode").value;
     if (mode === "once" && !el("setResetDate").value) { showToast("Pilih tanggal reset", "error"); return; }
-    settings = { resetMode: mode, resetDate: el("setResetDate").value, resetDay: Number(el("setResetDay").value) || 1 };
+    settings = { ...settings, resetMode: mode, resetDate: el("setResetDate").value, resetDay: Number(el("setResetDay").value) || 1 };
     saveMeta("settings", settings); renderAll(); showToast("Pengaturan reset disimpan", "success");
   });
   el("resetNowBtn").addEventListener("click", () => {
     if (!confirm("Reset saldo ke 0 mulai hari ini? Data lama tetap tersimpan.")) return;
-    settings = { resetMode: "once", resetDate: todayISO(), resetDay: settings.resetDay };
+    settings = { ...settings, resetMode: "once", resetDate: todayISO(), resetDay: settings.resetDay };
     saveMeta("settings", settings); syncResetInputs(); renderAll(); showToast("Saldo di-reset ke 0", "success");
   });
   function deleteTxs(list) { list.forEach((t) => persistDelete(t.id)); const ids = new Set(list.map((t) => t.id)); transactions = transactions.filter((t) => !ids.has(t.id)); }
@@ -1503,7 +1528,7 @@
       const date = parseDateCell(g("tanggal", "date", "tgl"));
       amount = Math.abs(amount);
       if (!date || !amount || !type) { skipped++; return; }
-      out.push({ date, type, amount, catLabel: String(g("kategori", "category")).trim() || "Lainnya", note: String(g("catatan", "note", "keterangan")).trim() });
+      out.push({ date, type, amount, catLabel: String(g("kategori", "category")).trim() || "Lainnya", note: String(g("catatan", "note", "keterangan")).trim(), accLabel: String(g("akun", "dompet", "account")).trim() });
     });
     return { out, skipped };
   }
@@ -1538,7 +1563,7 @@
       const category = resolveCategory(r.type, r.catLabel);
       const key = [r.date, r.type, r.amount, category, r.note].join("|");
       if (seen.has(key)) return; seen.add(key);
-      const tx = { id: "imp-" + Date.now() + "-" + i, type: r.type, amount: r.amount, category, date: r.date, note: r.note };
+      const tx = { id: "imp-" + Date.now() + "-" + i, type: r.type, amount: r.amount, category, date: r.date, note: r.note, ...(r.accLabel ? { account: resolveAccount(r.accLabel) } : {}) };
       transactions.push(tx); persistPut(tx); added++;
     });
     pendingImport = []; el("importPreview").innerHTML = "";
@@ -1552,12 +1577,85 @@
 
   async function loadPrefs() {
     try {
-      const c = await dbGetMeta("categories"), s = await dbGetMeta("settings");
+      const c = await dbGetMeta("categories"), s = await dbGetMeta("settings"), a = await dbGetMeta("accounts");
+      if (Array.isArray(a) && a.length) accounts = a;
       if (Array.isArray(c)) c.forEach(addCatLocal);
       if (s) settings = { ...settings, ...s };
     } catch (e) { /* storage unavailable: defaults */ }
     populateCategorySelect(); populateFilterCategorySelect(); syncResetInputs();
   }
+
+  /* ---------------- Dompet & Rekening (bisa dinonaktifkan) ---------------- */
+  let accounts = [
+    { id: "acc_cash", name: "Cash", icon: "💵", kind: "cash" },
+    { id: "acc_ewallet", name: "E-Wallet", icon: "📱", kind: "ewallet" },
+    { id: "acc_bank", name: "Rekening Bank", icon: "🏦", kind: "bank" },
+  ];
+  let filterAccount = "all";
+  const KIND_ICON = { cash: "💵", ewallet: "📱", bank: "🏦" };
+  const accOf = (id) => accounts.find((a) => a.id === id);
+  const accName = (id) => (accOf(id) ? accOf(id).name : "");
+  const accBadge = (tx) => (settings.walletsOn && accOf(tx.account) ? " · " + accOf(tx.account).icon + " " + escapeHTML(accOf(tx.account).name) : "");
+  function refreshAccUI() { saveMeta("accounts", accounts); renderAll(); }
+  function resolveAccount(label) {
+    const hit = accounts.find((a) => a.name.toLowerCase() === label.toLowerCase());
+    if (hit) return hit.id;
+    const a = { id: "acc_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: label, icon: "💳", kind: "bank" };
+    accounts.push(a); saveMeta("accounts", accounts); return a.id;
+  }
+  function renderWallets() {
+    const on = !!settings.walletsOn;
+    el("setWalletsOn").checked = on;
+    ["walletBox"].forEach((id) => el(id).classList.toggle("hidden", !on));
+    el("accountField").classList.toggle("hidden", !on);
+    el("filterAccountSelect").classList.toggle("hidden", !on);
+    const opts = accounts.map((a) => `<option value="${a.id}">${a.icon} ${escapeHTML(a.name)}</option>`).join("");
+    const sel = el("accountSelect"), cur = sel.value;
+    sel.innerHTML = opts; if (accounts.some((a) => a.id === cur)) sel.value = cur;
+    if (filterAccount !== "all" && filterAccount !== "" && !accOf(filterAccount)) filterAccount = "all";
+    el("filterAccountSelect").innerHTML = '<option value="all">Semua Dompet</option>' + opts + '<option value="">Tanpa dompet</option>';
+    el("filterAccountSelect").value = filterAccount;
+
+    const start = getResetStart();
+    const src = start ? transactions.filter((t) => t.date >= start) : transactions;
+    const bal = (list) => list.reduce((s, t) => s + (t.type === "income" ? t.amount : -t.amount), 0);
+    const rows = accounts.map((a) => ({ icon: a.icon, name: a.name, v: bal(src.filter((t) => t.account === a.id)) }));
+    const orphan = src.filter((t) => !accOf(t.account));
+    if (orphan.length) rows.push({ icon: "•", name: "Tanpa dompet", v: bal(orphan) });
+    el("walletCards").classList.toggle("hidden", !on || !rows.length);
+    el("walletCards").innerHTML = rows.map((r) => `<div class="bg-surface border border-line rounded-2xl p-4">
+      <p class="text-xs text-inksub truncate">${r.icon} ${escapeHTML(r.name)}</p>
+      <p class="font-mono font-semibold text-base sm:text-lg mt-1 break-words ${r.v < 0 ? "text-expense" : "text-ink"}">${r.v < 0 ? "−" : ""}${fmtRupiah(Math.abs(r.v))}</p></div>`).join("");
+
+    el("accList").innerHTML = accounts.map((a) => `<span class="inline-flex items-center gap-1 text-xs bg-paper border border-line rounded-full pl-2.5 pr-1 py-1">${a.icon} ${escapeHTML(a.name)}
+      <button data-eacc="${a.id}" aria-label="Ubah" class="w-5 h-5 rounded-full hover:bg-white">✎</button>
+      <button data-dacc="${a.id}" aria-label="Hapus" class="w-5 h-5 rounded-full hover:bg-expense-bg hover:text-expense">✕</button></span>`).join("");
+  }
+  el("setWalletsOn").addEventListener("change", () => {
+    settings.walletsOn = el("setWalletsOn").checked; saveMeta("settings", settings); renderAll();
+    showToast(settings.walletsOn ? "Fitur dompet diaktifkan" : "Fitur dompet dinonaktifkan", "info");
+  });
+  el("addAccBtn").addEventListener("click", () => {
+    const name = el("accName").value.trim(), kind = el("accKind").value;
+    if (!name) { showToast("Isi nama dompet", "error"); return; }
+    if (accounts.some((a) => a.name.toLowerCase() === name.toLowerCase())) { showToast("Nama sudah dipakai", "error"); return; }
+    accounts.push({ id: "acc_" + Date.now().toString(36), name, icon: el("accIcon").value.trim() || KIND_ICON[kind], kind });
+    el("accName").value = ""; el("accIcon").value = ""; refreshAccUI(); showToast("Dompet ditambahkan", "success");
+  });
+  el("accList").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const id = b.dataset.eacc || b.dataset.dacc, a = accOf(id); if (!a) return;
+    if (b.dataset.eacc) {
+      const name = (prompt("Nama dompet:", a.name) || "").trim(); if (name) { a.name = name; refreshAccUI(); }
+    } else {
+      const used = transactions.filter((t) => t.account === id);
+      if (!confirm("Hapus \"" + a.name + "\"?" + (used.length ? " " + used.length + " transaksi akan menjadi \"Tanpa dompet\"." : ""))) return;
+      used.forEach((t) => { delete t.account; persistPut(t); });
+      accounts = accounts.filter((x) => x.id !== id); refreshAccUI();
+    }
+  });
+  el("filterAccountSelect").addEventListener("change", () => { filterAccount = el("filterAccountSelect").value; renderList(); });
+  el("resetFilterBtn").addEventListener("click", () => { filterAccount = "all"; el("filterAccountSelect").value = "all"; renderList(); });
 
   loadPrefs().finally(initData);
 })();
