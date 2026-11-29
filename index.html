@@ -421,6 +421,32 @@
         </div>
         <div id="importPreview"></div>
       </div>
+      <div class="bg-surface border border-line rounded-2xl p-5 space-y-4">
+        <div><h2 class="font-display font-semibold text-navy">Sinkronisasi dengan Pengguna Lain</h2>
+        <p class="text-xs text-inksub mt-1">Langsung antar-perangkat (peer-to-peer), tanpa server: data dikirim terenkripsi hanya ke orang yang Anda undang. Kedua pihak harus membuka PosDana secara bersamaan.</p></div>
+        <p id="syncStatus" class="text-sm text-inksub">Tidak terhubung</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div class="space-y-2.5">
+            <p class="text-sm font-medium text-navy">A. Saya mengundang</p>
+            <button id="syncHostBtn" class="scale-tap text-sm font-medium border border-line rounded-xl px-3.5 py-2 hover:bg-paper focus-ring">1. Buat kode undangan</button>
+            <textarea id="syncHostOut" readonly placeholder="Kode undangan muncul di sini — kirim ke teman" class="px-3 py-2 rounded-xl border border-line bg-paper text-sm focus-ring focus:border-navy outline-none w-full font-mono text-xs h-20 resize-none"></textarea>
+            <button id="syncHostCopy" class="scale-tap text-sm font-medium border border-line rounded-xl px-3.5 py-2 hover:bg-paper focus-ring">Salin kode</button>
+            <textarea id="syncHostIn" placeholder="2. Tempel kode balasan dari teman di sini" class="px-3 py-2 rounded-xl border border-line bg-paper text-sm focus-ring focus:border-navy outline-none w-full font-mono text-xs h-20 resize-none"></textarea>
+            <button id="syncHostConnect" class="scale-tap text-sm font-medium border border-line rounded-xl px-3.5 py-2 hover:bg-paper focus-ring bg-navy text-white border-navy">3. Hubungkan</button>
+          </div>
+          <div class="space-y-2.5">
+            <p class="text-sm font-medium text-navy">B. Saya diundang</p>
+            <textarea id="syncJoinIn" placeholder="1. Tempel kode undangan dari teman di sini" class="px-3 py-2 rounded-xl border border-line bg-paper text-sm focus-ring focus:border-navy outline-none w-full font-mono text-xs h-20 resize-none"></textarea>
+            <button id="syncJoinBtn" class="scale-tap text-sm font-medium border border-line rounded-xl px-3.5 py-2 hover:bg-paper focus-ring bg-navy text-white border-navy">2. Buat kode balasan</button>
+            <textarea id="syncJoinOut" readonly placeholder="3. Kirim kode balasan ini ke teman" class="px-3 py-2 rounded-xl border border-line bg-paper text-sm focus-ring focus:border-navy outline-none w-full font-mono text-xs h-20 resize-none"></textarea>
+            <button id="syncJoinCopy" class="scale-tap text-sm font-medium border border-line rounded-xl px-3.5 py-2 hover:bg-paper focus-ring">Salin kode</button>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2 pt-1 border-t border-line">
+          <button id="syncNowBtn" class="scale-tap text-sm font-medium border border-line rounded-xl px-3.5 py-2 hover:bg-paper focus-ring mt-3">Sinkronkan sekarang</button>
+          <button id="syncOffBtn" class="scale-tap text-sm font-medium border border-line rounded-xl px-3.5 py-2 hover:bg-paper focus-ring mt-3 text-expense">Putuskan</button>
+        </div>
+      </div>
     </section>
   </main>
 
@@ -510,9 +536,11 @@
   // Fire-and-forget writes: the in-memory `transactions` array is always the
   // source of truth for rendering, so the UI never waits on the database.
   function persistPut(item) {
+    item.updatedAt = Date.now(); scheduleSync();
     dbPut(item).catch(() => { dbAvailable = false; updateStorageStatus(); });
   }
   function persistDelete(id) {
+    markDeleted(id); scheduleSync();
     dbDelete(id).catch(() => { dbAvailable = false; updateStorageStatus(); });
   }
 
@@ -1364,7 +1392,7 @@
   let settings = { resetMode: "off", resetDate: "", resetDay: 1, walletsOn: true };
   let customCats = [];
   let pendingImport = [];
-  const saveMeta = (k, v) => dbSetMeta(k, v).catch(() => {});
+  const saveMeta = (k, v) => { if (k === "categories" || k === "accounts") scheduleSync(); return dbSetMeta(k, v).catch(() => {}); };
   const pad = (y, m, d) => y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0");
 
   function renderReportsIfOpen() { if (!el("view-laporan").classList.contains("hidden")) renderReports(); }
@@ -1557,6 +1585,7 @@
     try {
       const c = await dbGetMeta("categories"), s = await dbGetMeta("settings"), a = await dbGetMeta("accounts");
       if (Array.isArray(a) && a.length) accounts = a;
+      const tb = await dbGetMeta("tombstones"); if (tb) tombstones = tb;
       if (Array.isArray(c)) c.forEach(addCatLocal);
       if (s) settings = { ...settings, ...s };
     } catch (e) { /* storage unavailable: defaults */ }
@@ -1634,6 +1663,97 @@
   });
   el("filterAccountSelect").addEventListener("change", () => { filterAccount = el("filterAccountSelect").value; renderList(); });
   el("resetFilterBtn").addEventListener("click", () => { filterAccount = "all"; el("filterAccountSelect").value = "all"; renderList(); });
+
+  /* ---------------- Sinkronisasi P2P (WebRTC, tanpa server) ---------------- */
+  let tombstones = {};
+  let pc = null, dc = null, msgId = 0, syncTimer = null;
+  const rx = {};
+  function markDeleted(id) { tombstones[id] = Date.now(); dbSetMeta("tombstones", tombstones).catch(() => {}); }
+  function scheduleSync() { clearTimeout(syncTimer); syncTimer = setTimeout(sendSnapshot, 400); }
+  const enc = (o) => btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+  const dec = (s) => JSON.parse(decodeURIComponent(escape(atob(s.trim()))));
+  function setSyncStatus() {
+    const open = dc && dc.readyState === "open";
+    el("syncStatus").textContent = open ? "● Terhubung — perubahan dikirim otomatis" : pc ? "Menunggu koneksi… (" + pc.connectionState + ")" : "Tidak terhubung";
+    el("syncStatus").className = "text-sm " + (open ? "text-income" : "text-inksub");
+  }
+  function snapshot() { return { tx: transactions, tomb: tombstones, cats: customCats, accs: accounts }; }
+  function mergeSnapshot(s) {
+    let changed = false;
+    const tomb = { ...tombstones };
+    Object.entries(s.tomb || {}).forEach(([id, ts]) => { if (!(tomb[id] >= ts)) tomb[id] = ts; });
+    const map = new Map(transactions.map((t) => [t.id, t]));
+    (s.tx || []).forEach((r) => {
+      const l = map.get(r.id);
+      if (!l || (r.updatedAt || 0) > (l.updatedAt || 0)) { map.set(r.id, r); dbPut(r).catch(() => {}); changed = true; }
+    });
+    map.forEach((t, id) => { if (tomb[id] && tomb[id] >= (t.updatedAt || 0)) { map.delete(id); dbDelete(id).catch(() => {}); changed = true; } });
+    tombstones = tomb; dbSetMeta("tombstones", tomb).catch(() => {});
+    transactions = [...map.values()];
+    (s.cats || []).forEach((c) => { if (CATEGORIES[c.type] && !CATEGORIES[c.type].some((x) => x.key === c.key)) { addCatLocal(c); changed = true; } });
+    (s.accs || []).forEach((a) => { if (!accOf(a.id)) { accounts.push(a); changed = true; } });
+    dbSetMeta("categories", customCats).catch(() => {}); dbSetMeta("accounts", accounts).catch(() => {});
+    populateCategorySelect(); populateFilterCategorySelect(); renderAll();
+    return changed;
+  }
+  function sendSnapshot() {
+    if (!dc || dc.readyState !== "open") return;
+    const s = JSON.stringify(snapshot()), id = ++msgId, n = Math.ceil(s.length / 12000) || 1;
+    for (let i = 0; i < n; i++) dc.send(JSON.stringify({ id, i, n, d: s.slice(i * 12000, (i + 1) * 12000) }));
+  }
+  function onSyncMsg(e) {
+    const m = JSON.parse(e.data), parts = (rx[m.id] = rx[m.id] || []);
+    parts.push(m.d);
+    if (parts.length === m.n) {
+      delete rx[m.id];
+      const changed = mergeSnapshot(JSON.parse(parts.join("")));
+      showToast(changed ? "Data disinkronkan dari pengguna lain" : "Data sudah sama", "success");
+    }
+  }
+  function setupChannel(ch) {
+    dc = ch;
+    ch.onopen = () => { setSyncStatus(); sendSnapshot(); };
+    ch.onclose = setSyncStatus;
+    ch.onmessage = onSyncMsg;
+  }
+  function closePeer() { try { if (dc) dc.close(); if (pc) pc.close(); } catch (e) {} pc = dc = null; setSyncStatus(); }
+  function newPeer() {
+    if (!window.RTCPeerConnection) throw new Error("Browser tidak mendukung WebRTC");
+    closePeer();
+    pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+    pc.onconnectionstatechange = setSyncStatus;
+    pc.ondatachannel = (e) => setupChannel(e.channel);
+  }
+  function iceDone() {
+    return new Promise((res) => {
+      if (pc.iceGatheringState === "complete") return res();
+      const t = setTimeout(res, 4000);
+      pc.onicegatheringstatechange = () => { if (pc.iceGatheringState === "complete") { clearTimeout(t); res(); } };
+    });
+  }
+  const guard = (fn) => async () => { try { await fn(); } catch (e) { showToast(e.message && e.message.length < 80 ? e.message : "Kode tidak valid", "error"); } };
+  const copyOf = (id) => async () => { try { await navigator.clipboard.writeText(el(id).value); showToast("Kode disalin", "success"); } catch (e) { el(id).select(); } };
+  el("syncHostBtn").addEventListener("click", guard(async () => {
+    newPeer(); setupChannel(pc.createDataChannel("posdana"));
+    await pc.setLocalDescription(await pc.createOffer()); await iceDone();
+    el("syncHostOut").value = enc(pc.localDescription); setSyncStatus();
+  }));
+  el("syncHostConnect").addEventListener("click", guard(async () => {
+    if (!pc) throw new Error("Buat kode undangan dulu");
+    await pc.setRemoteDescription(dec(el("syncHostIn").value));
+  }));
+  el("syncJoinBtn").addEventListener("click", guard(async () => {
+    const offer = dec(el("syncJoinIn").value);
+    newPeer(); await pc.setRemoteDescription(offer);
+    await pc.setLocalDescription(await pc.createAnswer()); await iceDone();
+    el("syncJoinOut").value = enc(pc.localDescription); setSyncStatus();
+  }));
+  el("syncHostCopy").addEventListener("click", copyOf("syncHostOut"));
+  el("syncJoinCopy").addEventListener("click", copyOf("syncJoinOut"));
+  el("syncNowBtn").addEventListener("click", () => {
+    if (dc && dc.readyState === "open") { sendSnapshot(); showToast("Data dikirim", "info"); } else showToast("Belum terhubung", "error");
+  });
+  el("syncOffBtn").addEventListener("click", () => { closePeer(); showToast("Sinkronisasi diputus", "info"); });
 
   loadPrefs().finally(initData);
 })();
