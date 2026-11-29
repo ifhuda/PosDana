@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Buku Kas — Pencatatan Keuangan Otomatis</title>
+<title>PosDana — Pencatatan Keuangan Otomatis</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
   tailwind.config = {
@@ -83,7 +83,7 @@
           <span class="block h-[2px] bg-white/70 rounded-full"></span>
         </div>
         <div>
-          <h1 class="font-display font-semibold text-lg md:text-xl text-navy tracking-tight leading-none">Buku Kas</h1>
+          <h1 class="font-display font-semibold text-lg md:text-xl text-navy tracking-tight leading-none">PosDana</h1>
           <p id="storageStatus" class="text-[11px] md:text-xs text-inksub mt-0.5 flex items-center gap-1.5">
             <span class="w-1.5 h-1.5 rounded-full bg-inksub/40 inline-block"></span>Memeriksa penyimpanan…
           </p>
@@ -606,29 +606,7 @@
   }
 
   /* ---------------- Seed data (relative to "today" so demo always looks current) ---------------- */
-  function seedData() {
-    const t = new Date();
-    const mk = (offsetDays, type, catKey, amount, note) => ({
-      id: "seed-" + offsetDays + "-" + catKey + "-" + amount,
-      type, category: catKey, amount,
-      date: toISODate(addDays(t, -offsetDays)),
-      note: note || "",
-    });
-    return [
-      mk(1, "expense", "makanan", 45000, "Makan siang"),
-      mk(1, "expense", "transportasi", 25000, "Ojek online"),
-      mk(2, "income", "gaji", 6500000, "Gaji bulanan"),
-      mk(3, "expense", "belanja", 180000, "Kebutuhan rumah"),
-      mk(4, "expense", "hiburan", 60000, "Nonton film"),
-      mk(6, "expense", "tagihan", 350000, "Listrik & internet"),
-      mk(8, "expense", "makanan", 90000, "Belanja mingguan"),
-      mk(9, "income", "bonus", 500000, "Bonus proyek"),
-      mk(11, "expense", "kesehatan", 120000, "Vitamin"),
-      mk(13, "expense", "transportasi", 150000, "Isi bensin"),
-      mk(15, "income", "investasi", 250000, "Dividen"),
-      mk(18, "expense", "hiburan", 75000, "Langganan musik"),
-    ];
-  }
+  function seedData() { return []; } // PosDana starts with 0 data
 
   /* ---------------- State ---------------- */
   let transactions = [];
@@ -1139,7 +1117,7 @@
       return { items, title: "Laporan Bulanan - " + label, filename: "laporan-bulanan-" + monthVal };
     }
     // "all"
-    return { items: [...transactions].sort((a, b) => a.date.localeCompare(b.date)), title: "Semua Transaksi - Buku Kas", filename: "buku-kas-semua-transaksi" };
+    return { items: [...transactions].sort((a, b) => a.date.localeCompare(b.date)), title: "Semua Transaksi - PosDana", filename: "posdana-semua-transaksi" };
   }
 
   function summarize(items) {
@@ -1201,7 +1179,7 @@
     doc.setFont("helvetica", "normal");
     doc.setFontSize(10);
     doc.setTextColor(80, 80, 80);
-    doc.text("Dicetak dari Buku Kas pada " + fmtDateID(todayISO()), 14, 25);
+    doc.text("Dicetak dari PosDana pada " + fmtDateID(todayISO()), 14, 25);
     doc.setFontSize(10);
     doc.setTextColor(15, 123, 78);
     doc.text("Pemasukan: " + fmtRupiah(sum.income), 14, 34);
@@ -1290,7 +1268,7 @@
       doc.setPage(i);
       doc.setFontSize(8);
       doc.setTextColor(150, 150, 150);
-      doc.text("Buku Kas · Halaman " + i + " / " + pageCount, 14, pageH - 8);
+      doc.text("PosDana · Halaman " + i + " / " + pageCount, 14, pageH - 8);
     }
     doc.save(filename + ".pdf");
     showToast("Laporan PDF berhasil diunduh", "success");
