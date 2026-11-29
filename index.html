@@ -87,6 +87,7 @@
       <nav class="flex gap-1 bg-white border border-line rounded-full p-1 text-sm font-medium">
         <button data-tab="dashboard" class="tab-btn active px-3.5 md:px-4 py-1.5 rounded-full transition focus-ring">Dashboard</button>
         <button data-tab="laporan" class="tab-btn px-3.5 md:px-4 py-1.5 rounded-full transition focus-ring">Laporan</button>
+        <button data-tab="pengaturan" class="tab-btn px-3.5 md:px-4 py-1.5 rounded-full transition focus-ring">Pengaturan</button>
       </nav>
     </div>
   </header>
@@ -121,6 +122,7 @@
         </div>
       </div>
 
+      <p id="resetBanner" class="hidden text-xs text-inksub bg-white border border-line rounded-xl px-3 py-2"></p>
       <!-- Trend chart -->
       <div class="bg-surface border border-line rounded-2xl p-5">
         <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
@@ -351,6 +353,48 @@
         </div>
       </div>
 
+    </section>
+  
+    <!-- ================= PENGATURAN VIEW ================= -->
+    <section id="view-pengaturan" class="hidden space-y-6">
+      <div class="bg-surface border border-line rounded-2xl p-5 space-y-4">
+        <div><h2 class="font-display font-semibold text-navy">Reset Saldo ke 0</h2>
+        <p class="text-xs text-inksub mt-1">Kartu Total Pemasukan, Pengeluaran &amp; Saldo dihitung mulai tanggal reset. Data lama tidak dihapus.</p></div>
+        <div class="flex flex-wrap items-end gap-3">
+          <div><label class="block text-xs font-medium text-inksub mb-1.5">Mode</label>
+            <select id="setResetMode" class="px-3 py-2 rounded-xl border border-line bg-paper text-sm focus-ring focus:border-navy outline-none"><option value="off">Nonaktif</option><option value="once">Sekali, pada tanggal tertentu</option><option value="monthly">Setiap bulan, pada tanggal</option></select></div>
+          <div id="wrapResetDate" class="hidden"><label class="block text-xs font-medium text-inksub mb-1.5">Tanggal reset</label><input id="setResetDate" type="date" class="px-3 py-2 rounded-xl border border-line bg-paper text-sm focus-ring focus:border-navy outline-none"></div>
+          <div id="wrapResetDay" class="hidden"><label class="block text-xs font-medium text-inksub mb-1.5">Tanggal (1–28)</label><input id="setResetDay" type="number" min="1" max="28" class="px-3 py-2 rounded-xl border border-line bg-paper text-sm focus-ring focus:border-navy outline-none w-28"></div>
+          <button id="saveResetBtn" class="scale-tap text-sm font-medium border border-line rounded-xl px-3.5 py-2 hover:bg-paper focus-ring bg-navy text-white border-navy">Simpan</button>
+        </div>
+        <p id="resetStatus" class="text-sm text-inksub"></p>
+        <div class="flex flex-wrap gap-2 pt-1 border-t border-line">
+          <button id="resetNowBtn" class="scale-tap text-sm font-medium border border-line rounded-xl px-3.5 py-2 hover:bg-paper focus-ring mt-3">Reset sekarang</button>
+          <button id="purgeOldBtn" class="scale-tap text-sm font-medium border border-line rounded-xl px-3.5 py-2 hover:bg-paper focus-ring mt-3 text-expense">Hapus data sebelum tanggal reset</button>
+        </div>
+      </div>
+
+      <div class="bg-surface border border-line rounded-2xl p-5 space-y-4">
+        <h2 class="font-display font-semibold text-navy">Kategori Kustom</h2>
+        <div class="flex flex-wrap items-end gap-2.5">
+          <select id="catType" class="px-3 py-2 rounded-xl border border-line bg-paper text-sm focus-ring focus:border-navy outline-none"><option value="expense">Pengeluaran</option><option value="income">Pemasukan</option></select>
+          <input id="catIcon" maxlength="4" placeholder="😀" class="px-3 py-2 rounded-xl border border-line bg-paper text-sm focus-ring focus:border-navy outline-none w-16 text-center">
+          <input id="catName" maxlength="24" placeholder="Nama kategori" class="px-3 py-2 rounded-xl border border-line bg-paper text-sm focus-ring focus:border-navy outline-none flex-1 min-w-[140px]">
+          <button id="addCatBtn" class="scale-tap text-sm font-medium border border-line rounded-xl px-3.5 py-2 hover:bg-paper focus-ring bg-navy text-white border-navy">Tambah</button>
+        </div>
+        <div id="catList" class="space-y-3"></div>
+      </div>
+
+      <div class="bg-surface border border-line rounded-2xl p-5 space-y-4">
+        <div><h2 class="font-display font-semibold text-navy">Simpan &amp; Import Laporan</h2>
+        <p class="text-xs text-inksub mt-1">Simpan semua data ke Excel, atau import file Excel/CSV (kolom: Tanggal, Tipe, Kategori, Catatan, Jumlah) lalu langsung divisualisasikan di Dashboard.</p></div>
+        <div class="flex flex-wrap gap-2">
+          <button id="backupBtn" class="scale-tap text-sm font-medium border border-line rounded-xl px-3.5 py-2 hover:bg-paper focus-ring">⬇ Simpan semua ke Excel</button>
+          <label class="scale-tap text-sm font-medium border border-line rounded-xl px-3.5 py-2 hover:bg-paper focus-ring cursor-pointer">⬆ Import Excel / CSV<input id="importFile" type="file" accept=".xlsx,.xls,.csv" class="hidden"></label>
+          <button id="clearAllBtn" class="scale-tap text-sm font-medium border border-line rounded-xl px-3.5 py-2 hover:bg-paper focus-ring text-expense">Hapus semua data</button>
+        </div>
+        <div id="importPreview"></div>
+      </div>
     </section>
   </main>
 
@@ -799,13 +843,7 @@
   }
 
   /* ---------------- Dashboard render ---------------- */
-  function renderSummary() {
-    const income = transactions.filter((t) => t.type === "income").reduce((s, t) => s + t.amount, 0);
-    const expense = transactions.filter((t) => t.type === "expense").reduce((s, t) => s + t.amount, 0);
-    el("statIncome").textContent = fmtRupiah(income);
-    el("statExpense").textContent = fmtRupiah(expense);
-    el("statBalance").textContent = fmtRupiah(income - expense);
-  }
+  function renderSummary() { /* see Pengaturan block */ renderSummaryReset(); }
 
   function renderList() {
     const list = el("txList");
@@ -1043,12 +1081,9 @@
   }
 
   function renderAll() {
-    const safe = (fn) => { try { fn(); } catch (e) { console.error(e); } };
-    safe(renderSummary);
-    safe(renderList);
-    safe(renderTrendChart);
-    safe(renderDashboardCategoryBreakdown);
-    if (!el("view-laporan").classList.contains("hidden")) safe(renderReports);
+    [renderSummary, renderList, renderTrendChart, renderDashboardCategoryBreakdown, renderReportsIfOpen, renderSettingsStatus].forEach((fn) => {
+      try { fn(); } catch (e) { console.error(e); }
+    });
   }
 
   /* ---------------- Export: Excel & PDF ---------------- */
@@ -1101,7 +1136,7 @@
     const sorted = [...items].sort((a, b) => a.date.localeCompare(b.date));
     const sum = summarize(sorted);
     const rows = sorted.map((t) => ({
-      Tanggal: fmtDateID(t.date),
+      Tanggal: t.date,
       Tipe: t.type === "income" ? "Pemasukan" : "Pengeluaran",
       Kategori: findCategory(t.type, t.category).label,
       Catatan: t.note || "",
@@ -1315,7 +1350,210 @@
     renderAll();
   }
 
-  initData();
+
+  /* ---------------- Pengaturan: reset, kategori kustom, import ---------------- */
+  let settings = { resetMode: "off", resetDate: "", resetDay: 1 };
+  let customCats = [];
+  let pendingImport = [];
+  const saveMeta = (k, v) => dbSetMeta(k, v).catch(() => {});
+  const pad = (y, m, d) => y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+
+  function renderReportsIfOpen() { if (!el("view-laporan").classList.contains("hidden")) renderReports(); }
+
+  function getResetStart() {
+    const today = todayISO();
+    if (settings.resetMode === "once" && settings.resetDate && settings.resetDate <= today) return settings.resetDate;
+    if (settings.resetMode === "monthly") {
+      const d = Math.min(Math.max(+settings.resetDay || 1, 1), 28);
+      const now = new Date();
+      return toISODate(new Date(now.getFullYear(), now.getDate() < d ? now.getMonth() - 1 : now.getMonth(), d));
+    }
+    return null;
+  }
+  function renderSummaryReset() {
+    const start = getResetStart();
+    const src = start ? transactions.filter((t) => t.date >= start) : transactions;
+    const sum = (type) => src.filter((t) => t.type === type).reduce((s, t) => s + t.amount, 0);
+    const income = sum("income"), expense = sum("expense");
+    el("statIncome").textContent = fmtRupiah(income);
+    el("statExpense").textContent = fmtRupiah(expense);
+    el("statBalance").textContent = fmtRupiah(income - expense);
+    el("resetBanner").textContent = start ? "Saldo di-reset ke 0 — dihitung sejak " + fmtDateID(start) : "";
+    el("resetBanner").classList.toggle("hidden", !start);
+  }
+
+  function syncResetInputs() {
+    el("setResetMode").value = settings.resetMode;
+    el("setResetDate").value = settings.resetDate || "";
+    el("setResetDay").value = settings.resetDay || 1;
+    el("wrapResetDate").classList.toggle("hidden", settings.resetMode !== "once");
+    el("wrapResetDay").classList.toggle("hidden", settings.resetMode !== "monthly");
+  }
+  el("setResetMode").addEventListener("change", () => {
+    const m = el("setResetMode").value;
+    el("wrapResetDate").classList.toggle("hidden", m !== "once");
+    el("wrapResetDay").classList.toggle("hidden", m !== "monthly");
+  });
+  el("saveResetBtn").addEventListener("click", () => {
+    const mode = el("setResetMode").value;
+    if (mode === "once" && !el("setResetDate").value) { showToast("Pilih tanggal reset", "error"); return; }
+    settings = { resetMode: mode, resetDate: el("setResetDate").value, resetDay: Number(el("setResetDay").value) || 1 };
+    saveMeta("settings", settings); renderAll(); showToast("Pengaturan reset disimpan", "success");
+  });
+  el("resetNowBtn").addEventListener("click", () => {
+    if (!confirm("Reset saldo ke 0 mulai hari ini? Data lama tetap tersimpan.")) return;
+    settings = { resetMode: "once", resetDate: todayISO(), resetDay: settings.resetDay };
+    saveMeta("settings", settings); syncResetInputs(); renderAll(); showToast("Saldo di-reset ke 0", "success");
+  });
+  function deleteTxs(list) { list.forEach((t) => persistDelete(t.id)); const ids = new Set(list.map((t) => t.id)); transactions = transactions.filter((t) => !ids.has(t.id)); }
+  el("purgeOldBtn").addEventListener("click", () => {
+    const start = getResetStart();
+    if (!start) { showToast("Belum ada tanggal reset yang aktif", "info"); return; }
+    const old = transactions.filter((t) => t.date < start);
+    if (!old.length) { showToast("Tidak ada data sebelum tanggal reset", "info"); return; }
+    if (!confirm("Hapus permanen " + old.length + " transaksi sebelum " + fmtDateID(start) + "? Simpan ke Excel dulu bila perlu.")) return;
+    deleteTxs(old); renderAll(); showToast(old.length + " transaksi dihapus", "success");
+  });
+  el("clearAllBtn").addEventListener("click", () => {
+    if (!transactions.length || !confirm("Hapus SEMUA " + transactions.length + " transaksi? Tidak bisa dibatalkan.")) return;
+    deleteTxs([...transactions]); renderAll(); showToast("Semua data dihapus", "info");
+  });
+  function renderSettingsStatus() {
+    const start = getResetStart();
+    el("resetStatus").textContent = start ? "Aktif: saldo dihitung sejak " + fmtDateID(start) + "."
+      : settings.resetMode === "once" && settings.resetDate ? "Akan reset pada " + fmtDateID(settings.resetDate) + "." : "Reset nonaktif — semua transaksi dihitung.";
+    renderCatList();
+  }
+
+  /* --- Kategori kustom --- */
+  function addCatLocal(c) {
+    if (CATEGORIES[c.type] && !CATEGORIES[c.type].some((x) => x.key === c.key)) {
+      CATEGORIES[c.type].push({ key: c.key, label: c.label, icon: c.icon });
+      customCats.push(c);
+    }
+  }
+  function refreshCatUI() { saveMeta("categories", customCats); populateCategorySelect(); populateFilterCategorySelect(); renderAll(); }
+  function renderCatList() {
+    el("catList").innerHTML = ["income", "expense"].map((type) => `
+      <div><p class="text-xs font-medium ${type === "income" ? "text-income" : "text-expense"} mb-1.5">${type === "income" ? "Pemasukan" : "Pengeluaran"}</p>
+      <div class="flex flex-wrap gap-1.5">${CATEGORIES[type].map((c) => {
+        const custom = customCats.some((x) => x.key === c.key);
+        return `<span class="inline-flex items-center gap-1 text-xs bg-paper border border-line rounded-full pl-2.5 ${custom ? "pr-1" : "pr-2.5"} py-1">${c.icon} ${escapeHTML(c.label)}${custom ? `<button data-ecat="${c.key}" aria-label="Ubah" class="w-5 h-5 rounded-full hover:bg-white">✎</button><button data-dcat="${c.key}" aria-label="Hapus" class="w-5 h-5 rounded-full hover:bg-expense-bg hover:text-expense">✕</button>` : ""}</span>`;
+      }).join("")}</div></div>`).join("");
+  }
+  el("addCatBtn").addEventListener("click", () => {
+    const type = el("catType").value, label = el("catName").value.trim(), icon = el("catIcon").value.trim() || "🏷️";
+    if (!label) { showToast("Isi nama kategori", "error"); return; }
+    if (CATEGORIES[type].some((c) => c.label.toLowerCase() === label.toLowerCase())) { showToast("Kategori sudah ada", "error"); return; }
+    addCatLocal({ type, key: "c_" + Date.now().toString(36), label, icon });
+    el("catName").value = ""; el("catIcon").value = "";
+    refreshCatUI(); showToast("Kategori ditambahkan", "success");
+  });
+  el("catList").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const key = b.dataset.ecat || b.dataset.dcat, c = customCats.find((x) => x.key === key); if (!c) return;
+    const cat = CATEGORIES[c.type].find((x) => x.key === key);
+    if (b.dataset.ecat) {
+      const name = (prompt("Nama kategori:", c.label) || "").trim(); if (!name) return;
+      c.label = name; cat.label = name; refreshCatUI();
+    } else {
+      const fallback = c.type === "income" ? "lain_masuk" : "lain_keluar";
+      const used = transactions.filter((t) => t.category === key);
+      if (!confirm("Hapus kategori \"" + c.label + "\"?" + (used.length ? " " + used.length + " transaksi dipindah ke \"Lainnya\"." : ""))) return;
+      used.forEach((t) => { t.category = fallback; persistPut(t); });
+      CATEGORIES[c.type] = CATEGORIES[c.type].filter((x) => x.key !== key);
+      customCats = customCats.filter((x) => x.key !== key); refreshCatUI();
+    }
+  });
+  function resolveCategory(type, label) {
+    const hit = CATEGORIES[type].find((c) => c.label.toLowerCase() === label.toLowerCase());
+    if (hit) return hit.key;
+    const c = { type, key: "c_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), label, icon: "🏷️" };
+    addCatLocal(c); return c.key;
+  }
+
+  /* --- Export / Import Excel --- */
+  el("backupBtn").addEventListener("click", () => exportExcel("all"));
+  const HMAP = { jan: 1, feb: 2, mar: 3, apr: 4, mei: 5, may: 5, jun: 6, jul: 7, agu: 8, agt: 8, aug: 8, sep: 9, okt: 10, oct: 10, nov: 11, des: 12, dec: 12 };
+  function parseDateCell(v) {
+    if (typeof v === "number" && v > 20000 && v < 90000) {
+      const d = new Date(Math.round((v - 25569) * 864e5));
+      return pad(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
+    }
+    const s = String(v).trim(); let m;
+    if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return pad(m[1], m[2], m[3]);
+    if ((m = s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/))) return pad(m[3], m[2], m[1]);
+    if ((m = s.match(/^(\d{1,2})\s+([A-Za-z]+)\.?\s+(\d{4})/)) && HMAP[m[2].slice(0, 3).toLowerCase()]) return pad(m[3], HMAP[m[2].slice(0, 3).toLowerCase()], m[1]);
+    return null;
+  }
+  function parseImportRows(rows) {
+    const out = []; let skipped = 0;
+    rows.forEach((row) => {
+      const g = (...keys) => { for (const k of Object.keys(row)) { const n = k.toLowerCase().replace(/[^a-z]/g, ""); if (keys.some((x) => n.startsWith(x))) return row[k]; } return ""; };
+      const rawAmt = g("jumlah", "nominal", "amount");
+      let amount = typeof rawAmt === "number" ? rawAmt : Number(String(rawAmt).replace(/[^\d-]/g, ""));
+      const t = String(g("tipe", "type", "jenis")).toLowerCase();
+      const type = /masuk|income/.test(t) ? "income" : /keluar|expense/.test(t) ? "expense" : amount < 0 ? "expense" : null;
+      const date = parseDateCell(g("tanggal", "date", "tgl"));
+      amount = Math.abs(amount);
+      if (!date || !amount || !type) { skipped++; return; }
+      out.push({ date, type, amount, catLabel: String(g("kategori", "category")).trim() || "Lainnya", note: String(g("catatan", "note", "keterangan")).trim() });
+    });
+    return { out, skipped };
+  }
+  el("importFile").addEventListener("change", async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const wb = XLSX.read(await f.arrayBuffer(), { type: "array" });
+      const ws = wb.Sheets[wb.SheetNames.includes("Transaksi") ? "Transaksi" : wb.SheetNames[0]];
+      const { out, skipped } = parseImportRows(XLSX.utils.sheet_to_json(ws, { defval: "", raw: true }));
+      pendingImport = out;
+      const inc = out.filter((r) => r.type === "income").reduce((s, r) => s + r.amount, 0);
+      const exp = out.filter((r) => r.type === "expense").reduce((s, r) => s + r.amount, 0);
+      el("importPreview").innerHTML = out.length ? `
+        <div class="bg-paper border border-line rounded-xl p-4 text-sm space-y-3">
+          <p><b>${escapeHTML(f.name)}</b> — ${out.length} transaksi valid${skipped ? `, ${skipped} baris dilewati` : ""}.</p>
+          <p class="font-mono text-xs"><span class="text-income">Pemasukan ${fmtRupiah(inc)}</span> · <span class="text-expense">Pengeluaran ${fmtRupiah(exp)}</span></p>
+          <div class="flex flex-wrap gap-2">
+            <button data-imp="add" class="${"scale-tap text-sm font-medium rounded-xl px-3.5 py-2 bg-navy text-white"}">Tambahkan ke data</button>
+            <button data-imp="replace" class="scale-tap text-sm font-medium border border-line rounded-xl px-3.5 py-2 bg-white text-expense">Ganti semua data</button>
+            <button data-imp="cancel" class="scale-tap text-sm font-medium border border-line rounded-xl px-3.5 py-2 bg-white">Batal</button>
+          </div></div>` : `<p class="text-sm text-expense">Tidak ada baris valid. Pastikan kolom: Tanggal, Tipe, Kategori, Catatan, Jumlah.</p>`;
+    } catch (err) { showToast("File tidak bisa dibaca", "error"); }
+    e.target.value = "";
+  });
+  el("importPreview").addEventListener("click", (e) => {
+    const mode = e.target.dataset.imp; if (!mode) return;
+    if (mode === "cancel") { pendingImport = []; el("importPreview").innerHTML = ""; return; }
+    if (mode === "replace") { if (!confirm("Semua data saat ini akan diganti dengan isi file. Lanjutkan?")) return; deleteTxs([...transactions]); }
+    const seen = new Set(transactions.map((t) => [t.date, t.type, t.amount, t.category, t.note || ""].join("|")));
+    let added = 0;
+    pendingImport.forEach((r, i) => {
+      const category = resolveCategory(r.type, r.catLabel);
+      const key = [r.date, r.type, r.amount, category, r.note].join("|");
+      if (seen.has(key)) return; seen.add(key);
+      const tx = { id: "imp-" + Date.now() + "-" + i, type: r.type, amount: r.amount, category, date: r.date, note: r.note };
+      transactions.push(tx); persistPut(tx); added++;
+    });
+    pendingImport = []; el("importPreview").innerHTML = "";
+    refreshCatUI();
+    document.querySelector('[data-tab="dashboard"]').click();
+    showToast(added + " transaksi diimpor dan divisualisasikan", "success");
+  });
+
+  document.querySelectorAll(".tab-btn").forEach((b) =>
+    b.addEventListener("click", () => el("view-pengaturan").classList.toggle("hidden", b.dataset.tab !== "pengaturan")));
+
+  async function loadPrefs() {
+    try {
+      const c = await dbGetMeta("categories"), s = await dbGetMeta("settings");
+      if (Array.isArray(c)) c.forEach(addCatLocal);
+      if (s) settings = { ...settings, ...s };
+    } catch (e) { /* storage unavailable: defaults */ }
+    populateCategorySelect(); populateFilterCategorySelect(); syncResetInputs();
+  }
+
+  loadPrefs().finally(initData);
 })();
 </script>
   <div id="toastContainer" class="fixed bottom-4 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 items-stretch sm:items-end pointer-events-none"></div>
