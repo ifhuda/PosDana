@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Buku Kas — Pencatatan Keuangan Otomatis</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
@@ -64,13 +64,18 @@
   .focus-ring:focus-visible { outline: 2px solid #22302B; outline-offset: 2px; }
   button, [tabindex] { -webkit-tap-highlight-color: transparent; }
   .scale-tap:active { transform: scale(0.97); }
+  .grid > * { min-width: 0; }
+  body { overflow-x: clip; }
+  @media (max-width: 640px) {
+    input, select, textarea { font-size: 16px !important; }
+  }
 </style>
 </head>
 <body class="text-ink pb-16">
 
   <!-- Header -->
   <header class="border-b border-line bg-paper/90 backdrop-blur sticky top-0 z-30">
-    <div class="max-w-6xl mx-auto px-4 md:px-6 py-4 flex items-center justify-between gap-3">
+    <div class="max-w-6xl mx-auto px-4 md:px-6 py-3 md:py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
       <div class="flex items-center gap-3">
         <div class="w-9 h-9 rounded-lg bg-navy flex flex-col justify-center gap-[3px] px-2 shrink-0">
           <span class="block h-[2px] bg-white/70 rounded-full"></span>
@@ -84,10 +89,10 @@
           </p>
         </div>
       </div>
-      <nav class="flex gap-1 bg-white border border-line rounded-full p-1 text-sm font-medium">
-        <button data-tab="dashboard" class="tab-btn active px-3.5 md:px-4 py-1.5 rounded-full transition focus-ring">Dashboard</button>
-        <button data-tab="laporan" class="tab-btn px-3.5 md:px-4 py-1.5 rounded-full transition focus-ring">Laporan</button>
-        <button data-tab="pengaturan" class="tab-btn px-3.5 md:px-4 py-1.5 rounded-full transition focus-ring">Pengaturan</button>
+      <nav class="flex w-full sm:w-auto gap-1 bg-white border border-line rounded-full p-1 text-sm font-medium">
+        <button data-tab="dashboard" class="tab-btn active flex-1 sm:flex-none text-center px-3.5 md:px-4 py-1.5 rounded-full transition focus-ring">Dashboard</button>
+        <button data-tab="laporan" class="tab-btn flex-1 sm:flex-none text-center px-3.5 md:px-4 py-1.5 rounded-full transition focus-ring">Laporan</button>
+        <button data-tab="pengaturan" class="tab-btn flex-1 sm:flex-none text-center px-3.5 md:px-4 py-1.5 rounded-full transition focus-ring">Pengaturan</button>
       </nav>
     </div>
   </header>
@@ -104,21 +109,21 @@
             <span class="text-xs font-medium uppercase tracking-wide text-income/80">Total Pemasukan</span>
             <span class="text-lg">↗</span>
           </div>
-          <p id="statIncome" class="font-mono font-semibold text-2xl text-income">Rp 0</p>
+          <p id="statIncome" class="font-mono font-semibold text-xl sm:text-2xl break-words text-income">Rp 0</p>
         </div>
         <div class="bg-expense-bg border border-expense/20 rounded-2xl p-5">
           <div class="flex items-center justify-between mb-3">
             <span class="text-xs font-medium uppercase tracking-wide text-expense/80">Total Pengeluaran</span>
             <span class="text-lg">↘</span>
           </div>
-          <p id="statExpense" class="font-mono font-semibold text-2xl text-expense">Rp 0</p>
+          <p id="statExpense" class="font-mono font-semibold text-xl sm:text-2xl break-words text-expense">Rp 0</p>
         </div>
         <div class="bg-navy ledger-texture rounded-2xl p-5 text-white relative overflow-hidden">
           <div class="flex items-center justify-between mb-3">
             <span class="text-xs font-medium uppercase tracking-wide text-white/70">Saldo Bersih</span>
             <span class="text-lg">◆</span>
           </div>
-          <p id="statBalance" class="font-mono font-semibold text-2xl">Rp 0</p>
+          <p id="statBalance" class="font-mono font-semibold text-xl sm:text-2xl break-words">Rp 0</p>
         </div>
       </div>
 
@@ -168,9 +173,9 @@
         <h3 id="breakdownTitle" class="font-display font-semibold text-navy mb-4 text-sm">Distribusi Pengeluaran per Kategori</h3>
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div class="h-[260px]"><canvas id="dashboardCategoryBarChart"></canvas></div>
-          <div class="flex items-center gap-4">
+          <div class="flex flex-col sm:flex-row items-center gap-4">
             <div class="w-[150px] h-[150px] shrink-0"><canvas id="dashboardCategoryChart"></canvas></div>
-            <div id="dashboardCategoryLegend" class="flex-1 space-y-2.5 text-sm min-w-0"></div>
+            <div id="dashboardCategoryLegend" class="flex-1 w-full space-y-2.5 text-sm min-w-0"></div>
           </div>
         </div>
         <p id="dashboardCategoryEmpty" class="hidden text-sm text-inksub text-center py-8">Tidak ada data untuk filter ini.</p>
@@ -344,9 +349,9 @@
           <h3 class="font-display font-semibold text-navy mb-4 text-sm">Kategori Pengeluaran Terbesar</h3>
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div class="h-[260px]"><canvas id="categoryBarChart"></canvas></div>
-            <div class="flex items-center gap-4">
+            <div class="flex flex-col sm:flex-row items-center gap-4">
               <div class="w-[150px] h-[150px] shrink-0"><canvas id="categoryChart"></canvas></div>
-              <div id="categoryLegend" class="flex-1 space-y-2.5 text-sm min-w-0"></div>
+              <div id="categoryLegend" class="flex-1 w-full space-y-2.5 text-sm min-w-0"></div>
             </div>
           </div>
           <p id="categoryEmpty" class="hidden text-sm text-inksub text-center py-8">Belum ada pengeluaran bulan ini.</p>
@@ -763,14 +768,14 @@
     const amtColor = isIncome ? "text-income" : "text-expense";
     const sign = isIncome ? "+" : "−";
     return `
-      <div class="flex items-center gap-3 py-3 fade-in">
+      <div class="flex items-center gap-2 sm:gap-3 py-3 fade-in">
         <span class="w-1 self-stretch rounded-full ${stripe} shrink-0"></span>
-        <span class="w-9 h-9 rounded-full bg-paper border border-line flex items-center justify-center text-base shrink-0">${cat.icon}</span>
+        <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-paper border border-line flex items-center justify-center text-sm sm:text-base shrink-0">${cat.icon}</span>
         <div class="min-w-0 flex-1">
           <p class="text-sm font-medium text-ink truncate">${cat.label}${tx.note ? " · " + escapeHTML(tx.note) : ""}</p>
           <p class="text-xs text-inksub font-mono">${fmtDateID(tx.date)}</p>
         </div>
-        <p class="font-mono text-sm font-semibold ${amtColor} shrink-0">${sign} ${fmtRupiah(tx.amount)}</p>
+        <p class="font-mono text-xs sm:text-sm font-semibold ${amtColor} shrink-0">${sign} ${fmtRupiah(tx.amount)}</p>
         <div class="flex items-center gap-1 shrink-0">
           <button aria-label="Edit" data-edit="${tx.id}" class="scale-tap w-7 h-7 rounded-full hover:bg-paper text-inksub focus-ring">✎</button>
           <button aria-label="Hapus" data-del="${tx.id}" class="scale-tap w-7 h-7 rounded-full hover:bg-expense-bg text-inksub hover:text-expense focus-ring">🗑</button>
@@ -865,6 +870,7 @@
   // callers can destroy them on the next render.
   function drawCategoryCharts(rows, { barCanvasId, donutCanvasId, legendId, accentColor, prevBar, prevDonut }) {
     if (prevBar) prevBar.destroy();
+    el(barCanvasId).parentElement.style.height = Math.max(180, rows.length * 38 + 50) + "px";
     if (prevDonut) prevDonut.destroy();
 
     const barChart = new Chart(el(barCanvasId), {
@@ -879,7 +885,7 @@
         plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => fmtRupiah(c.parsed.x) } } },
         scales: {
           x: { grid: { color: "#E1DED6" }, ticks: { font: { family: "'IBM Plex Mono'", size: 10 }, color: "#6B6F68", callback: (v) => (v >= 1000000 ? v / 1000000 + "jt" : v >= 1000 ? v / 1000 + "rb" : v) } },
-          y: { grid: { display: false }, ticks: { font: { family: "Inter", size: 11 }, color: "#1F2420" } },
+          y: { grid: { display: false }, ticks: { autoSkip: false, font: { family: "Inter", size: 11 }, color: "#1F2420", callback(v) { const l = this.getLabelForValue(v); return l.length > 11 ? l.slice(0, 10) + "…" : l; } } },
         },
       },
     });
