@@ -250,13 +250,16 @@
     <!-- ================= LAPORAN VIEW ================= -->
     <section id="view-laporan" class="hidden space-y-6">
 
-      <div class="flex gap-1 bg-white border border-line rounded-full p-1 text-sm font-medium w-fit">
-        <button data-subtab="harian" class="subtab-btn active px-4 py-1.5 rounded-full transition focus-ring">Harian</button>
-        <button data-subtab="mingguan" class="subtab-btn px-4 py-1.5 rounded-full transition focus-ring text-inksub">Mingguan</button>
-        <button data-subtab="bulanan" class="subtab-btn px-4 py-1.5 rounded-full transition focus-ring text-inksub">Bulanan</button>
+      <div class="flex gap-1 bg-white border border-line rounded-full p-1 text-sm font-medium w-fit max-w-full overflow-x-auto">
+        <button data-subtab="ringkasan" class="subtab-btn hidden px-3 py-1.5 rounded-full transition focus-ring text-inksub whitespace-nowrap">Ringkasan</button>
+        <button data-subtab="harian" class="subtab-btn active px-3 sm:px-4 py-1.5 rounded-full transition focus-ring">Harian</button>
+        <button data-subtab="mingguan" class="subtab-btn px-3 sm:px-4 py-1.5 rounded-full transition focus-ring text-inksub">Mingguan</button>
+        <button data-subtab="bulanan" class="subtab-btn px-3 sm:px-4 py-1.5 rounded-full transition focus-ring text-inksub">Bulanan</button>
       </div>
 
       <!-- Harian -->
+      <div id="subview-ringkasan" class="hidden"><div id="ringkasanHost" class="space-y-6"></div></div>
+
       <div id="subview-harian" class="space-y-5">
         <div class="bg-surface border border-line rounded-2xl p-5">
           <div class="flex items-center justify-between flex-wrap gap-3 mb-4">
@@ -1574,7 +1577,7 @@
     });
     pendingImport = []; el("importPreview").innerHTML = "";
     refreshCatUI();
-    document.querySelector('[data-tab="dashboard"]').click();
+    showSummary();
     showToast(added + " transaksi diimpor dan divisualisasikan", "success");
   });
 
@@ -1754,6 +1757,33 @@
     if (dc && dc.readyState === "open") { sendSnapshot(); showToast("Data dikirim", "info"); } else showToast("Belum terhubung", "error");
   });
   el("syncOffBtn").addEventListener("click", () => { closePeer(); showToast("Sinkronisasi diputus", "info"); });
+
+  /* ---------------- Layout mobile: Dashboard = input saja, ringkasan pindah ke Laporan ---------------- */
+  const dashEl = el("view-dashboard"), ringHost = el("ringkasanHost");
+  const dashGrid = el("txForm").closest(".grid");
+  const dashParts = [...dashEl.children].filter((n) => n !== dashGrid);
+  const listCard = dashGrid.children[1];
+  const mqMobile = window.matchMedia("(max-width: 767px)");
+  const ringBtn = document.querySelector('[data-subtab="ringkasan"]');
+  function applyLayout() {
+    const mobile = mqMobile.matches;
+    if (mobile) { dashParts.forEach((n) => ringHost.appendChild(n)); ringHost.appendChild(listCard); }
+    else { dashParts.forEach((n) => dashEl.insertBefore(n, dashGrid)); dashGrid.appendChild(listCard); }
+    ringBtn.classList.toggle("hidden", !mobile);
+    if (mobile) ringBtn.click();
+    else if (ringBtn.classList.contains("active")) document.querySelector('[data-subtab="harian"]').click();
+    renderAll();
+  }
+  function showSummary() {
+    if (mqMobile.matches) { document.querySelector('[data-tab="laporan"]').click(); ringBtn.click(); }
+    else document.querySelector('[data-tab="dashboard"]').click();
+  }
+  document.querySelectorAll(".subtab-btn").forEach((b) => b.addEventListener("click", () => {
+    el("subview-ringkasan").classList.toggle("hidden", b.dataset.subtab !== "ringkasan");
+    if (b.dataset.subtab === "ringkasan") setTimeout(renderAll, 0);
+  }));
+  if (mqMobile.addEventListener) mqMobile.addEventListener("change", applyLayout); else mqMobile.addListener(applyLayout);
+  applyLayout();
 
   loadPrefs().finally(initData);
 })();
