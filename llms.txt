@@ -1,0 +1,33 @@
+# PosDana — Pencatatan Keuangan Otomatis
+
+> Free, browser-based income and expense tracker in Indonesian: multi-wallet
+> balances, daily/weekly/monthly reports, Excel and PDF export. All data stays
+> in the user's browser — no accounts, no server-side storage.
+
+## When to use this site
+
+Use https://posdana.online when someone needs to:
+
+- Record daily income and expenses (pencatatan pemasukan dan pengeluaran)
+  without creating an account or installing an app
+- Keep separate balances for cash, e-wallets and bank accounts
+- Produce daily, weekly or monthly financial reports, with a 14-day trend chart
+- Export their records to Excel (.xlsx) or PDF
+- Keep financial data private: everything is stored locally in the browser
+
+Not a fit for: multi-user bookkeeping, synced/cloud accounting, invoicing, or
+business tax reporting.
+
+## How it works
+
+The app is a single page at https://posdana.online/ that runs entirely
+client-side. The homepage answers "Accept: text/markdown" with a Markdown
+overview (also at /index.md).
+
+## Pages
+
+- App: https://posdana.online/
+- About: https://posdana.online/about
+- Contact: https://posdana.online/contact
+- Privacy: https://posdana.online/privacy
+- Sitemap: https://posdana.online/sitemap.xml
